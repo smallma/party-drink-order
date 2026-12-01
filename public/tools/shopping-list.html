@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>備料已整合到吧台</title>
+<p>備料清單已整合到吧台。<a id="bar-link" href="/p/demo-night/bar?menu=1&prep=1">前往酒單與備料</a></p>
+<script type="module">
+const party = new URLSearchParams(location.search).get('party') || 'demo-night';
+const href = `/p/${encodeURIComponent(party)}/bar?menu=1&prep=1`;
+document.getElementById('bar-link').href = href;
+location.replace(href);
+</script></html>

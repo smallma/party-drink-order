@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#150b11">
+<title>Kura · 派對總入口</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neonderthaw&family=Monoton&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/neon.css">
+<style>
+main{max-width:760px;margin:auto;padding:32px 20px 48px}header{text-align:center;margin-bottom:28px}.logo{font-size:96px;line-height:1}.kicker{font-size:11px;letter-spacing:4px;color:var(--blue)}h1{font-size:22px;margin:18px 0 8px}.party-picker{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0}.party-picker select{max-width:320px}nav{display:grid;grid-template-columns:1fr 1fr;gap:16px}.entry{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--text);padding:24px;border:1px solid var(--line-2);border-radius:22px;background:rgba(21,11,17,.88);min-height:170px}.entry strong{font-size:26px}.entry small{letter-spacing:2px;font-size:10px}.entry p{font-size:13px;line-height:1.7;color:var(--muted);margin:0}.entry .go{margin-top:auto;align-self:flex-end;font-weight:700}.guest{border-color:var(--pink)}.guest small,.guest .go{color:var(--pink)}.bar{border-color:var(--blue)}.bar small,.bar .go{color:var(--blue)}.menu{grid-column:1 / -1;min-height:0}.menu small{color:var(--yellow)}footer{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-top:26px;font-size:13px}footer a{color:var(--muted)}[aria-disabled=true]{pointer-events:none;opacity:.5}@media(max-width:520px){main{padding:22px 16px}.logo{font-size:80px}.entry{padding:18px;min-height:170px}.entry strong{font-size:21px}nav{gap:10px}}
+</style>
+</head>
+<body><main>
+<header><div class="logo script tube-pink">Kura</div><div class="kicker">THE NIGHT STARTS HERE</div><h1>今晚，從這裡開始。</h1><p class="small muted">點酒、調酒、選酒單，都在同一個入口。</p></header>
+<div class="party-picker"><label for="hub-party">今晚場次</label><select class="input" id="hub-party"></select></div>
+<p id="hub-status" role="status" class="small muted">載入場次中…</p>
+<nav aria-label="派對功能">
+<a class="entry guest" id="hub-guest" aria-disabled="true"><small>FOR THE GUESTS</small><strong>酒鬼點酒</strong><p>選自己的名字，點一杯喜歡的酒。</p><span class="go">進入酒單 →</span></a>
+<a class="entry bar" id="hub-bar" aria-disabled="true"><small>BEHIND THE BAR</small><strong>Bartender 吧台</strong><p>看訂單、開始調製、配號出杯。</p><span class="go">進入吧台 →</span></a>
+<a class="entry menu" id="hub-menu" aria-disabled="true"><small>TONIGHT'S MENU</small><strong>酒單選擇</strong><p>在吧台同頁設定今晚供應的酒。</p><span class="go">開啟酒單設定 →</span></a>
+</nav>
+<footer><a href="/admin">後台管理</a><a id="hub-shopping">備料清單</a><a id="hub-qr" href="/qr.html">掃碼桌卡</a></footer>
+</main><script type="module">
+import { api, esc } from '/common.js';
+const select = document.getElementById('hub-party');
+function update() {
+  const slug = encodeURIComponent(select.value), root = `/p/${slug}`;
+  for (const [id, href] of Object.entries({ 'hub-qr':'/qr.html?party='+slug,'hub-guest':root,'hub-bar':root+'/bar','hub-menu':root+'/bar?menu=1','hub-shopping':root+'/bar?menu=1&prep=1' })) {
+    const a = document.getElementById(id); a.href = href; a.removeAttribute('aria-disabled');
+  }
+  history.replaceState(null,'',`/?party=${slug}`);
+}
+select.addEventListener('change',update);
+try {
+  const { parties } = await api('shopping');
+  if (!parties.length) throw new Error('還沒有場次，請到後台建立。');
+  select.innerHTML = parties.map(p=>`<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('');
+  const requested = new URLSearchParams(location.search).get('party') || 'demo-night';
+  select.value = parties.some(p=>p.slug===requested) ? requested : parties[0].slug;
+  update(); document.getElementById('hub-status').textContent='';
+} catch(e) { document.getElementById('hub-status').textContent=e.message; }
+</script></body></html>

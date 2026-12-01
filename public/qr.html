@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kura 掃碼點酒</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f7f3e9;color:#28251f;font-family:system-ui,-apple-system,sans-serif;padding:32px 20px}main{text-align:center;max-width:480px;width:100%}.brand{font-size:14px;letter-spacing:.3em}h1{font-size:36px;margin:18px 0 8px}p{line-height:1.7}img{display:block;width:100%;max-width:392px;height:auto;margin:24px auto;background:white}a{color:inherit;text-underline-offset:5px}.action{display:inline-block;margin-top:12px;padding:14px 24px;background:#28251f;color:#fff;border-radius:6px;text-decoration:none}.url{font-size:12px;overflow-wrap:anywhere}@media print{body{background:white}.action{display:none}}
+  </style>
+</head>
+<body><main>
+  <div class="brand">KURA · COCKTAIL BAR</div>
+  <h1>掃碼，點一杯。</h1>
+  <p>手機相機對準 QR Code，即可開啟酒單。</p>
+  <img id="qr" hidden alt="掃碼進入點酒頁" width="688" height="688">
+  <p class="url"></p>
+  <a class="action" href="/p/demo-night">直接開啟酒單</a>
+</main><script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const party = new URLSearchParams(location.search).get('party') || 'demo-night';
+const link = document.querySelector('.action');
+link.href = '/p/' + encodeURIComponent(party);
+document.querySelector('.url').textContent = link.href;
+const qr = qrcode(0, 'M');
+qr.addData(link.href);
+qr.make();
+const img = document.getElementById('qr');
+img.src = qr.createDataURL(8, 32);
+img.hidden = false;
+</script></body>
+</html>

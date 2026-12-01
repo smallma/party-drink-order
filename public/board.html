@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#150b11">
+<title>Kura 取酒看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neonderthaw&family=Monoton&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/neon.css">
+<style>
+body { height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 2vh 3vw; gap: 2vh; }
+.head { display: flex; align-items: baseline; gap: 2vw; }
+.head .logo { font-size: 9vh; line-height: 1; }
+.head .title { font-size: 3.4vh; font-weight: 900; }
+.head .hint { margin-left: auto; font-size: 2.4vh; }
+.slots { flex: 1; display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 1.6vw; min-height: 0; }
+.slot { border-radius: 3vh; background: var(--panel); border: 3px dashed var(--line-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vh; padding: 2vh 1vw; text-align: center; min-width: 0; }
+.slot.full { border-style: solid; }
+.slot .n { font-family: Monoton, sans-serif; font-size: 22vh; line-height: 1; }
+.slot .name { font-size: 5vh; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .drink { font-size: 2.6vh; color: var(--muted); }
+.slot .new { font-size: 2.4vh; font-weight: 900; color: #1d1405; background: var(--yellow); border-radius: 2vh; padding: .4vh 1.4vw; }
+.slot.empty .n { color: var(--line-2); }
+.foot { display: flex; gap: 1.5vw; align-items: center; font-size: 2.6vh; white-space: nowrap; overflow: hidden; }
+.foot b { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="head">
+  <span class="logo script tube-pink flicker">Kura</span>
+  <span class="title">看號碼拿酒 · 不要拿錯喔</span>
+  <span class="hint muted" id="party-name"></span>
+</div>
+<div class="slots" id="slots" aria-live="polite"></div>
+<div class="foot" id="foot"></div>
+<script type="module">
+import { api, esc, slug } from '/common.js';
+
+const NEW_MS = 60000; // 出杯 1 分鐘內標「剛出杯」
+let rev = null, data;
+
+function render() {
+  const { orders, party } = data;
+  document.getElementById('party-name').textContent = party.name;
+  const slots = document.getElementById('slots');
+  slots.style.setProperty('--n', party.slots);
+  const bySlot = new Map(orders.filter(o => o.status === 'ready').map(o => [o.slot, o]));
+  slots.innerHTML = Array.from({ length: party.slots }, (_, i) => i + 1).map(n => {
+    const o = bySlot.get(n);
+    if (!o) return `<div class="slot empty"><span class="n">${n}</span><span class="drink">空</span></div>`;
+    const fresh = Date.now() - new Date(o.readyAt) < NEW_MS;
+    return `<div class="slot full frame-yellow ${fresh ? 'pulse' : ''}">
+      <span class="n tube-yellow">${n}</span>
+      <span class="name">${esc(o.guestName)}</span>
+      <span class="drink">${esc(o.recipeName)}</span>
+      ${fresh ? '<span class="new">剛出杯</span>' : ''}
+    </div>`;
+  }).join('');
+  const making = orders.filter(o => o.status === 'making');
+  const queued = orders.filter(o => o.status === 'queued');
+  document.getElementById('foot').innerHTML =
+    `<span>調製中：${making.map(o => `<b>${esc(o.guestName)}</b> ${esc(o.recipeName)}`).join('、') || '—'}</span>
+     <span class="muted">· 排隊 ${queued.length} 杯</span>`;
+}
+
+async function poll() {
+  try {
+    const d = await api(`bar?party=${encodeURIComponent(slug)}${rev === null ? '' : `&rev=${rev}`}`);
+    if (!d.unchanged) { rev = d.rev; data = d; }
+    if (data) render(); // 「剛出杯」標記要隨時間消失，所以每次都重畫
+  } catch (e) {
+    if (e.status === 404) document.getElementById('party-name').textContent = '找不到這場 Party';
+  }
+  setTimeout(poll, 3000);
+}
+poll();
+</script>
+</body>
+</html>

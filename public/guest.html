@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150b11">
+<title>Kura 酒單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neonderthaw&family=Monoton&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/neon.css">
+<style>
+.page { max-width: 480px; margin: 0 auto; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+header { display: flex; flex-direction: column; align-items: center; padding: 18px 0 8px; position: relative; }
+.logo { font-size: 82px; line-height: 1; }
+.sub { font-size: 15px; letter-spacing: 5px; margin-top: -4px; }
+.party-name { font-size: 12px; letter-spacing: 3px; margin-top: 6px; }
+#who { position: absolute; top: 18px; right: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h2 { margin: 20px 0 10px; font-size: 34px; line-height: 1; }
+
+/* 選名字 */
+.names { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.names button { min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid var(--line-2); background: var(--panel); font-weight: 700; }
+.names button.here { border-color: var(--blue); }
+.name-entry { margin-top: 24px; padding: 22px 18px; border: 1px solid var(--line-2); border-radius: 24px; background: rgba(21,11,17,.85); }
+.name-entry h2 { margin: 8px 0; font-size: 24px; line-height: 1.4; }
+.entry-kicker { color: var(--blue); font-size: 10px; letter-spacing: 3px; }
+.entry-intro { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+.entry-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: #10090e; border-radius: 16px; margin-bottom: 24px; }
+.entry-modes button { min-height: 58px; border: 1px solid transparent; background: transparent; border-radius: 12px; color: var(--muted); font-size: 15px; font-weight: 700; }
+.entry-modes button small { display: block; margin-top: 4px; font-size: 11px; font-weight: 400; }
+.entry-modes button[aria-pressed=true] { color: var(--text); border-color: var(--blue); background: #253039; }
+.entry-modes #mode-new[aria-pressed=true] { border-color: var(--pink); background: #3b1b2d; }
+.name-entry label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.entry-hint { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.name-entry .names { margin: 10px 0; min-height: 54px; }
+.name-entry .names button { overflow-wrap: anywhere; max-width: 100%; }
+.new-row { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.new-row .btn { width: 100%; min-height: 48px; }
+
+/* 進行中的杯子 */
+.live { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.live-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 16px; background: rgba(21,11,17,.8); border-width: 2px; border-style: solid; text-align: left; width: 100%; }
+.live-card .big { font-family: Monoton, sans-serif; font-size: 30px; line-height: 1; flex-shrink: 0; }
+
+/* 酒單 */
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { display: flex; gap: 14px; padding: 12px 14px; border-radius: 22px; background: rgba(21,11,17,.8); }
+.card svg { flex-shrink: 0; }
+.card .info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.card .name { font-weight: 900; font-size: 17px; line-height: 1.3; }
+.card .btn { align-self: center; flex-shrink: 0; }
+.dots { letter-spacing: 2px; color: var(--yellow); }
+.stars { color: var(--yellow); font-size: 13px; }
+.review { font-size: 12px; color: #f0dbe6; }
+.card details summary { min-height: 32px; font-size: 12px; color: var(--blue); font-weight: 500; }
+.filters { display: flex; gap: 8px; padding: 16px 0 4px; overflow-x: auto; scrollbar-width: none; }
+.filters button { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line-2); background: rgba(21,11,17,.7); color: #f0dbe6; font-weight: 500; font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+.filters button[aria-pressed="true"] { border: 2px solid #ffd0e6; background: rgba(255,79,163,.25); color: #fff; font-weight: 900; box-shadow: 0 0 10px var(--pink); }
+.top-sub { margin: -4px 0 10px; }
+.drunk { padding: 12px 14px; border-radius: 16px; border: 2px solid var(--yellow); background: rgba(255,215,106,.12); font-weight: 700; }
+.star-pick { display: flex; gap: 4px; }
+.star-pick label { flex: 1; }
+.star-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.star-pick span { display: flex; align-items: center; justify-content: center; min-height: 52px; font-size: 30px; color: var(--line-2); }
+.star-pick input:checked ~ span, .star-pick label.on span { color: var(--yellow); text-shadow: 0 0 10px var(--yellow); }
+.star-pick input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+
+/* 底部列 */
+.dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 456px; margin: 0 auto; padding: 10px 10px 10px 18px; border-radius: 999px; background: rgba(21,11,17,.92); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* 彈出層 */
+dialog { width: min(480px, 100%); max-height: 92vh; margin: auto auto 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: #1d0f17; color: var(--text); box-shadow: inset 0 2px 0 #ffd0e6, 0 -6px 30px rgba(255,79,163,.45); }
+dialog::backdrop { background: rgba(0,0,0,.7); }
+.sheet { padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sheet-head h3 { margin: 0; font-size: 20px; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+legend { font-weight: 700; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg label { flex: 1; min-width: 72px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: 22px; border: 1px solid var(--line-2); background: rgba(21,11,17,.7); font-weight: 700; font-size: 14px; }
+.seg input:checked + span { border: 2px solid #ffd0e6; background: rgba(255,79,163,.25); box-shadow: 0 0 10px var(--pink); }
+.seg input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+.seg input:disabled + span { opacity: .4; text-decoration: line-through; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+.check input { width: 22px; height: 22px; accent-color: var(--pink); }
+
+.cup { display: flex; align-items: center; gap: 12px; }
+.cup .info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.cup .actions { display: flex; gap: 6px; flex-shrink: 0; }
+.cup .btn { min-height: 40px; padding: 0 12px; font-size: 13px; }
+details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-weight: 700; }
+
+/* 出杯號碼 */
+#ready { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: rgba(21,11,17,.97); }
+#ready .wrap { max-width: 420px; margin: 0 auto; min-height: 100%; padding: 40px 24px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.ring { width: 220px; height: 220px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(21,11,17,.85); border-width: 3px; }
+.ring .num { font-family: Monoton, sans-serif; font-size: 116px; line-height: 1; }
+.ring .lbl { font-size: 16px; font-weight: 700; color: #fff1c4; }
+#taste-options summary { cursor:pointer; padding:12px 0; font-weight:700; }
+.taste-fields { display:grid; gap:16px; padding:8px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <span class="logo script tube-pink flicker">Kura</span>
+    <span class="sub mono tube-blue">COCKTAIL·BAR</span>
+    <span class="party-name muted" id="party-name"></span>
+    <button class="btn frame-blue" id="who" hidden aria-label="換人"></button>
+  </header>
+
+  <section id="closed-notice" class="panel" hidden role="status" style="text-align:center;padding:32px 20px;margin-bottom:24px">
+    <div class="small muted" style="letter-spacing:5px">CLOSED</div>
+    <h2 class="tube-pink" style="font-size:42px;margin:12px 0">打烊</h2>
+    <p>今晚暫停接單，謝謝大家。</p>
+    <p class="small muted">已送出的訂單仍會繼續處理，可查看酒杯紀錄與取酒通知。</p>
+  </section>
+  <section class="name-entry" id="names-screen" hidden aria-labelledby="entry-title">
+    <div class="entry-kicker">WELCOME TO KURA</div>
+    <h2 id="entry-title">今晚怎麼稱呼你？</h2>
+    <p class="entry-intro">選好名字，就能開始點酒。</p>
+    <div class="entry-modes" role="group" aria-label="選擇進入方式">
+      <button id="mode-existing" type="button" aria-pressed="true" aria-controls="existing-panel">我來過<small>找到自己的名字</small></button>
+      <button id="mode-new" type="button" aria-pressed="false" aria-controls="new-panel">第一次來<small>建立新名字</small></button>
+    </div>
+    <div id="existing-panel">
+      <label for="name-search">搜尋已有的名字</label>
+      <input class="input" id="name-search" type="search" placeholder="輸入名字篩選名單" autocomplete="off" aria-describedby="search-hint">
+      <p class="entry-hint" id="search-hint">搜尋只會篩選名單，不會新增名字。</p>
+      <p class="entry-hint" id="name-results" role="status"></p>
+      <div class="names" id="names"></div>
+    </div>
+    <form id="new-panel" hidden>
+      <label for="new-name">讓吧台認得你的名字</label>
+      <p class="entry-hint">按下方按鈕才會建立名字。已有名字請切回「我來過」。</p>
+      <div class="new-row">
+        <input class="input" id="new-name" maxlength="20" required placeholder="例如：小雨" autocomplete="nickname">
+        <button class="btn btn-pink" id="new-go" type="submit">建立名字並進入</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="main-screen" hidden>
+    <div class="live" id="live" aria-live="polite"></div>
+    <div class="drunk" id="drunk-warn" hidden style="margin-top:10px"></div>
+    <div id="ordering-menu">
+    <nav class="filters" id="filters" aria-label="口味篩選">
+      <button aria-pressed="true" data-f="">全部</button>
+      <button aria-pressed="false" data-f="light">酒感輕</button>
+      <button aria-pressed="false" data-f="strong">酒感重</button>
+      <button aria-pressed="false" data-f="sweet">甜</button>
+      <button aria-pressed="false" data-f="fresh">清爽</button>
+      <button aria-pressed="false" data-f="tea">茶系</button>
+    </nav>
+    <div id="featured-wrap">
+      <h2 class="script tube-blue">Tonight's Top 3</h2>
+      <p class="small muted top-sub" id="top-sub"></p>
+      <div class="cards" id="featured"></div>
+    </div>
+    <h2 class="script tube-pink">Menu</h2>
+    <div class="cards" id="menu"></div>
+    </div>
+  </section>
+</div>
+
+<div class="dock frame-pink" id="dock" hidden>
+  <div>
+    <div style="font-weight:900;font-size:14px" id="dock-title">我的酒杯</div>
+    <div class="small muted" id="dock-sub"></div>
+  </div>
+  <button class="btn btn-blue" id="dock-open">查看</button>
+</div>
+
+<dialog id="order-sheet" aria-labelledby="o-name">
+  <form class="sheet" method="dialog" id="order-form">
+    <div class="sheet-head">
+      <div><h3 id="o-name"></h3><div class="small muted" id="o-desc"></div></div>
+      <button class="btn" value="cancel" formnovalidate aria-label="關閉">✕</button>
+    </div>
+    <details id="taste-options"><summary>調整口味</summary>
+      <div class="taste-fields">
+    <label id="extra-set" hidden>可選變化<select class="input" id="o-extra" name="extra"></select></label>
+    <p class="small muted" id="o-recipe-notes" hidden></p>
+    <fieldset id="strength-set"><legend>酒感</legend><div class="seg">
+      <label><input type="radio" name="strength" value="light"><span>輕</span></label>
+      <label><input type="radio" name="strength" value="std" checked><span>標準</span></label>
+      <label><input type="radio" name="strength" value="strong"><span>重</span></label>
+    </div></fieldset>
+    <label class="check" id="shot-set"><input type="checkbox" name="shot" id="o-shot"> 再加一份 Shot 伏特加（30 ml）</label>
+    <fieldset><legend>甜度</legend><div class="seg">
+      <label><input type="radio" name="sweet" value="less"><span>少甜</span></label>
+      <label><input type="radio" name="sweet" value="std" checked><span>標準</span></label>
+      <label><input type="radio" name="sweet" value="more"><span>多甜</span></label>
+    </div></fieldset>
+    <fieldset><legend>冰塊</legend><div class="seg">
+      <label><input type="radio" name="ice" value="none"><span>去冰</span></label>
+      <label id="ice-less"><input type="radio" name="ice" value="less"><span>少冰</span></label>
+      <label><input type="radio" name="ice" value="std" checked><span id="ice-std">正常</span></label>
+    </div></fieldset>
+    <fieldset id="fill-set"><legend id="fill-legend">補滿量</legend><div class="seg">
+      <label><input type="radio" name="fill" value="less"><span>少一點</span></label>
+      <label><input type="radio" name="fill" value="std" checked><span>標準</span></label>
+      <label><input type="radio" name="fill" value="more"><span>多一點</span></label>
+    </div></fieldset>
+    <input class="input" name="note" maxlength="100" placeholder="備註（可不填）" aria-label="備註">
+      </div>
+    </details>
+    <aside id="cup-return-reminder" hidden role="note" style="padding:14px 16px;border:1px solid var(--yellow);border-radius:14px;background:rgba(255,215,106,.12);margin:12px 0;line-height:1.7">
+      <strong style="color:var(--yellow)">續杯前，記得先洗杯子</strong><br>
+      請先洗乾淨上一杯的杯子，再拿回吧台，讓我們用你的杯子做下一杯。
+    </aside>
+    <button class="btn btn-pink" value="order" id="o-submit" style="min-height:54px;font-size:17px">照原配方點一杯</button>
+  </form>
+</dialog>
+
+<dialog id="cups-sheet" aria-labelledby="c-title">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 id="c-title">我的酒杯</h3>
+      <button class="btn" id="cups-close" aria-label="關閉">✕</button>
+    </div>
+    <div class="drunk" id="drunk-sheet"></div>
+    <div id="cups-now" style="display:flex;flex-direction:column;gap:12px"></div>
+    <details id="cups-old-wrap"><summary>歷史紀錄與評論（含已封存）</summary><div id="cups-old" style="display:flex;flex-direction:column;gap:12px"></div></details>
+  </div>
+</dialog>
+
+<dialog id="rate-sheet" aria-labelledby="rate-name">
+  <form class="sheet" method="dialog" id="rate-form">
+    <div class="sheet-head">
+      <div><h3 id="rate-name"></h3><div class="small muted">給幾顆星？短評會顯示在酒單上</div></div>
+      <button class="btn" value="cancel" formnovalidate aria-label="關閉">✕</button>
+    </div>
+    <fieldset><legend class="small muted">星數</legend><div class="star-pick" id="star-pick">
+      <label><input type="radio" name="stars" value="1" required><span aria-label="1 顆星">★</span></label>
+      <label><input type="radio" name="stars" value="2"><span aria-label="2 顆星">★</span></label>
+      <label><input type="radio" name="stars" value="3"><span aria-label="3 顆星">★</span></label>
+      <label><input type="radio" name="stars" value="4"><span aria-label="4 顆星">★</span></label>
+      <label><input type="radio" name="stars" value="5"><span aria-label="5 顆星">★</span></label>
+    </div></fieldset>
+    <input class="input" name="text" maxlength="80" placeholder="一句話短評（可不填）" aria-label="短評">
+    <button class="btn btn-pink" value="rate" style="min-height:54px;font-size:17px">送出評價</button>
+  </form>
+</dialog>
+
+<div id="ready" role="alertdialog" aria-modal="true" aria-labelledby="r-title" hidden>
+  <div class="wrap">
+    <span class="script tube-blue" style="font-size:46px;line-height:1" id="r-cheers"></span>
+    <span style="font-size:18px;font-weight:700" id="r-title"></span>
+    <div class="ring frame-yellow pulse">
+      <span class="lbl">到桌上</span>
+      <span class="num tube-yellow" id="r-num"></span>
+      <span class="lbl">號拿酒</span>
+    </div>
+    <span class="small muted">吧台出杯時會把你的酒放在這個號碼上</span>
+    <button class="btn btn-yellow" id="r-picked" style="align-self:stretch;min-height:54px;font-size:17px">我拿到了</button>
+    <button class="btn" id="r-later" style="align-self:stretch">知道了，等等去拿</button>
+    <button class="btn btn-ghost" id="r-flag"></button>
+  </div>
+</div>
+
+<script type="module" src="/guest.js"></script>
+</body>
+</html>

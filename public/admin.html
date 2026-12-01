@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#150b11">
+<title>Kura 後台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Neonderthaw&family=Monoton&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="/neon.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+.page { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.top .logo { font-size: 52px; line-height: 1; }
+.top .grow { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+select.input { width: auto; min-width: 220px; }
+.panel { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel h2 { margin: 0; font-size: 18px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.fields label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 14px; }
+.cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+.recipe { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+.recipe label { display: flex; align-items: center; gap: 10px; flex: 1; min-height: 44px; cursor: pointer; }
+.recipe input { width: 20px; height: 20px; accent-color: var(--pink); }
+.star { min-width: 88px; min-height: 40px; border-radius: 20px; border: 1px solid var(--line-2); background: transparent; font-weight: 700; font-size: 13px; }
+.star[aria-pressed="true"] { border: 0; background: var(--yellow); color: #1d1405; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line-2); text-decoration: none; color: var(--blue); font-weight: 700; }
+.card-print { background: #fff; color: #150b11; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.card-print .logo { font-family: Neonderthaw, cursive; font-size: 64px; line-height: 1; color: #c2185b; }
+.card-print svg { width: 220px; height: 220px; }
+.card-print .url { font-size: 12px; word-break: break-all; color: #555; }
+@media print {
+  body { background: #fff; }
+  .page > :not(.print-area), .print-area > :not(.card-print) { display: none !important; }
+  .print-area { display: block; padding: 0; border: 0; background: none; }
+  .card-print { border: 2px solid #150b11; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <a href="/" class="btn">總入口</a>
+    <span class="logo script tube-pink">Kura</span>
+    <span class="mono tube-blue" style="letter-spacing:4px">ADMIN</span>
+    <div class="grow">
+      <select class="input" id="party-pick" aria-label="選擇 Party"></select>
+      <button class="btn frame-blue" id="new-party">＋ 新 Party</button>
+    </div>
+  </div>
+
+  <section class="panel" id="key-panel" hidden>
+    <h2>輸入後台密碼</h2>
+    <p class="small muted">密碼是部署時設定的 ADMIN_KEY，只會存在這台裝置。</p>
+    <div style="display:flex;gap:8px"><input class="input" id="key" type="password" autocomplete="current-password" aria-label="後台密碼"><button class="btn btn-pink" id="key-go">進入</button></div>
+  </section>
+
+  <form class="panel" id="form" hidden>
+    <h2 id="form-title">Party 設定</h2>
+    <div class="fields">
+      <label>網址代號<input class="input" name="slug" required pattern="[a-z0-9][a-z0-9\-]{2,39}" placeholder="demo-night"><span class="small muted">客人網址 /p/代號，建立後不能改</span></label>
+      <label>名稱<input class="input" name="name" required maxlength="40" placeholder="週末微醺俱樂部"></label>
+      <label>日期<input class="input" name="date" type="date" required></label>
+    </div>
+    <div class="cols">
+      <div>
+        <h2>酒單 <span class="small muted" id="pick-count"></span></h2>
+        <p class="small muted">勾這場要做的酒；按「★ 主打」選最多 3 款當開場 Top 3。</p>
+        <div id="recipes"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <h2>場次設定</h2>
+        <div class="fields" style="grid-template-columns:1fr">
+          <label>取酒位數量<input class="input" name="slots" type="number" min="1" max="20" required></label>
+          <label>每人未取上限（杯）<input class="input" name="maxPending" type="number" min="1" max="10" required></label>
+          <label>微醺提醒門檻（標準杯）<input class="input" name="drunkUnits" type="number" min="1" max="20" required></label>
+          <label>Top 3 改人氣排名的門檻（全場杯數）<input class="input" name="top3Threshold" type="number" min="0" max="500" required></label>
+        </div>
+        <button class="btn btn-pink" style="min-height:52px">儲存</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="panel" id="session-panel" hidden>
+    <h2>每日紀錄與封存</h2>
+    <p class="small muted" id="session-info"></p>
+    <p class="small muted">每天台灣時間早上 7 點換日。清空本輪排隊、調製中與取酒位，杯數和微醺提醒重新計算。喝酒紀錄、評論、酒單及 QR Code 都會保留。</p>
+    <button class="btn frame-blue" id="reset-session" type="button" style="align-self:flex-start">封存並開始新一輪</button>
+    <div id="reset-confirm" hidden>
+      <p id="reset-confirm-text"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-pink" id="reset-confirm-go" type="button">確認封存並歸零</button><button class="btn" id="reset-cancel" type="button">取消</button></div>
+    </div>
+    <p class="small muted" id="session-result" role="status"></p>
+  </section>
+
+  <section class="panel" id="guest-panel" hidden>
+    <h2>客人名單</h2>
+    <p class="small muted">移出後不會出現在點酒入口，也不能繼續點酒。喝酒紀錄與評論保留，可隨時恢復。</p>
+    <div id="guest-list" style="display:grid;gap:12px"></div>
+    <p class="small muted" id="guest-result" role="status"></p>
+  </section>
+
+  <section class="panel print-area" id="share" hidden>
+    <h2>網址與 QR 桌卡</h2>
+    <div class="links" id="links"></div>
+    <div class="card-print">
+      <span class="logo">Kura</span>
+      <strong id="card-name"></strong>
+      <div id="qr"></div>
+      <strong>掃碼點酒</strong>
+      <span>出杯時會配 1–5 號，看桌上號碼拿自己的酒</span>
+      <span class="url" id="card-url"></span>
+    </div>
+    <button class="btn frame-blue" id="print" type="button" style="align-self:flex-start">列印桌卡</button>
+  </section>
+</div>
+
+<script type="module">
+import { esc, store, toast } from '/common.js';
+
+const $ = id => document.getElementById(id);
+let data, current, featured = new Set();
+
+async function adminApi(path, body) {
+  const headers = { 'x-admin-key': store.get('adminKey') || '' };
+  if (body) headers['content-type'] = 'application/json';
+  const r = await fetch('/api/' + path, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers, cache: 'no-store' });
+  const d = await r.json().catch(() => ({ error: '連線有問題' }));
+  if (r.status === 401) { $('key-panel').hidden = false; $('form').hidden = $('share').hidden = $('session-panel').hidden = $('guest-panel').hidden = true; }
+  if (!r.ok) throw new Error(d.error || '出錯了');
+  return d;
+}
+
+async function load(select) {
+  data = await adminApi('admin');
+  $('key-panel').hidden = true;
+  $('party-pick').innerHTML = data.parties.map(p => `<option value="${esc(p.slug)}">${esc(p.date)} · ${esc(p.name)}</option>`).join('');
+  const p = data.parties.find(x => x.slug === select) || data.parties[0];
+  if (p) { $('party-pick').value = p.slug; edit(p); } else edit(null);
+  await loadGuests();
+}
+
+let guestList = [];
+async function loadGuests() {
+  guestList = (await adminApi('admin/guests')).guests;
+  $('guest-panel').hidden = false;
+  $('guest-list').innerHTML = guestList.map(g => `<div style="display:flex;gap:12px;align-items:center;justify-content:space-between"><span>${esc(g.name)}${g.hidden ? ' · 已移出' : ''}</span><button class="btn" type="button" data-guest-visibility="${esc(g.id)}" aria-label="${g.hidden ? '恢復' : '從名單移除'} ${esc(g.name)}">${g.hidden ? '恢復名單' : '移出名單'}</button></div>`).join('');
+}
+$('guest-list').addEventListener('click', async event => {
+  const button = event.target.closest('[data-guest-visibility]');
+  if (!button) return;
+  const guest = guestList.find(g => g.id === button.dataset.guestVisibility);
+  if (!guest) return;
+  button.disabled = true;
+  try {
+    await adminApi(`admin/guests/${guest.id}/visibility`, { hidden: !guest.hidden, expectedName: guest.name });
+    await loadGuests();
+    $('guest-result').textContent = `${guest.name} 已${guest.hidden ? '恢復' : '移出'}名單，喝酒紀錄與評論保留。`;
+  } catch (e) { $('guest-result').textContent = e.message; button.disabled = false; }
+});
+
+function edit(p) {
+  current = p;
+  $('reset-confirm').hidden = true;
+  $('session-panel').hidden = !p;
+  if (p?.session) {
+    const fmt = value => new Date(value).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
+    $('session-info').textContent = `本輪開始：${fmt(p.session.startedAt)} · 下次自動換日：${fmt(p.session.nextResetAt)}（台灣時間）`;
+  }
+  const f = $('form');
+  f.hidden = false;
+  $('form-title').textContent = p ? `Party 設定：${p.name}` : '新 Party';
+  f.slug.value = p?.slug || '';
+  f.slug.readOnly = !!p;
+  f.name.value = p?.name || '';
+  f.date.value = p?.date || '';
+  const s = p?.settings || data.parties[0]?.settings || { slots: 5, maxPending: 2, drunkUnits: 4, top3Threshold: 10 };
+  for (const k of ['slots', 'maxPending', 'drunkUnits', 'top3Threshold']) f[k].value = s[k];
+  featured = new Set(p?.featured || []);
+  const on = new Set(p?.recipes || data.recipes.map(r => r.id));
+  $('recipes').innerHTML = data.recipes.map(r => `<div class="recipe">
+      <label><input type="checkbox" name="r" value="${esc(r.id)}" ${on.has(r.id) ? 'checked' : ''}> ${esc(r.name)}</label>
+      <button type="button" class="star" data-star="${esc(r.id)}" aria-pressed="${featured.has(r.id)}">★ 主打</button>
+    </div>`).join('');
+  sync();
+  renderShare();
+}
+
+function sync() {
+  const picked = [...$('form').querySelectorAll('[name=r]:checked')].map(i => i.value);
+  featured.forEach(id => { if (!picked.includes(id)) featured.delete(id); });
+  document.querySelectorAll('[data-star]').forEach(b => {
+    b.setAttribute('aria-pressed', String(featured.has(b.dataset.star)));
+    b.disabled = !picked.includes(b.dataset.star);
+  });
+  $('pick-count').textContent = `已勾 ${picked.length} 款 · 主打 ${featured.size}/3`;
+  return picked;
+}
+
+function renderShare() {
+  $('share').hidden = !current;
+  if (!current) return;
+  const base = location.origin;
+  const guest = `${base}/p/${current.slug}`;
+  $('links').innerHTML = [
+    ['客人點單', guest], ['吧台 KDS', `${guest}/bar`], ['取酒看板', `${guest}/board`],
+    ['備料清單', `/p/${encodeURIComponent(current.slug)}/bar?menu=1&prep=1`],
+  ].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('');
+  $('card-name').textContent = current.name;
+  $('card-url').textContent = guest;
+  if (window.qrcode) {
+    const qr = qrcode(0, 'M');
+    qr.addData(guest);
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  } else $('qr').textContent = 'QR 產生器載入失敗，檢查網路後重新整理';
+}
+
+$('recipes').addEventListener('change', sync);
+$('recipes').addEventListener('click', e => {
+  const b = e.target.closest('[data-star]');
+  if (!b) return;
+  const id = b.dataset.star;
+  if (featured.has(id)) featured.delete(id);
+  else if (featured.size >= 3) return toast('主打最多 3 款，先取消一款');
+  else featured.add(id);
+  sync();
+});
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  const recipes = sync();
+  const settings = Object.fromEntries(['slots', 'maxPending', 'drunkUnits', 'top3Threshold'].map(k => [k, Number(f[k].value)]));
+  try {
+    const { slug } = await adminApi('admin/party', { slug: f.slug.value.trim(), name: f.name.value, date: f.date.value, recipes, featured: [...featured], settings, shoppingVersion: current?.shoppingVersion });
+    toast('存好了');
+    load(slug);
+  } catch (err) { toast(err.message); }
+});
+$('party-pick').addEventListener('change', e => edit(data.parties.find(p => p.slug === e.target.value)));
+$('new-party').addEventListener('click', () => edit(null));
+$('reset-session').addEventListener('click', () => {
+  if (!current?.session) return;
+  $('reset-confirm-text').textContent = `將封存「${current.name}」目前紀錄，清空排隊與取酒位，本輪杯數歸零。歷史紀錄、評論、酒單與 QR Code 都會保留。`;
+  $('reset-confirm').hidden = false;
+  $('reset-confirm-go').focus();
+});
+$('reset-cancel').addEventListener('click', () => { $('reset-confirm').hidden = true; $('reset-session').focus(); });
+$('reset-confirm-go').addEventListener('click', async () => {
+  if (!current?.session) return;
+  const selected = current;
+  $('reset-session').disabled = true;
+  $('reset-confirm-go').disabled = true;
+  try {
+    await adminApi(`admin/party/${encodeURIComponent(selected.slug)}/reset`, { confirm: true, expectedStartedAt: selected.session.startedAt });
+    await load(selected.slug);
+    $('session-result').textContent = '已封存，本輪從 0 杯開始；舊紀錄仍保留在客人的歷史紀錄中。';
+    toast('已封存並開始新一輪');
+  } catch (err) {
+    $('session-result').textContent = err.message;
+    toast(err.message);
+  } finally { $('reset-session').disabled = false; $('reset-confirm-go').disabled = false; }
+});
+$('print').addEventListener('click', () => window.print());
+$('key-go').addEventListener('click', () => { store.set('adminKey', $('key').value); load().catch(e => toast(e.message)); });
+
+load().catch(e => toast(e.message));
+</script>
+</body>
+</html>

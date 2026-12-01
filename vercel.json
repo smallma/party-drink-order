@@ -1,0 +1,12 @@
+{
+  "regions": ["hnd1"],
+  "outputDirectory": "public",
+  "installCommand": "npm install --omit=dev",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api?route=:path*" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/p/:slug/bar", "destination": "/bar.html" },
+    { "source": "/p/:slug/board", "destination": "/board.html" },
+    { "source": "/p/:slug", "destination": "/guest.html" }
+  ]
+}
